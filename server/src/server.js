@@ -1,0 +1,125 @@
+import 'dotenv/config';
+import express from 'express';
+import mongoose from 'mongoose';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+
+import { connectDB } from './config/database.js';
+import authRoutes from './routes/auth.routes.js';
+import productRoutes from './routes/product.routes.js';
+import settingsRoutes from './routes/settings.routes.js';
+import mediaRoutes from './routes/media.routes.js';
+import publicRoutes from './routes/public.routes.js';
+import Order from './models/Order.js';
+import { publicOrderRouter, adminOrderRouter } from './routes/order.routes.js';
+
+const app = express();
+
+const PORT = Number(process.env.PORT || 5001);
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5174';
+
+app.disable('x-powered-by');
+
+app.use(helmet());
+
+app.use(cors({
+  origin: CLIENT_ORIGIN,
+  credentials: true
+}));
+
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+app.use((req, res, next) => {
+  const unsafeMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+  const origin = req.get('origin');
+
+  if (unsafeMethod && origin && origin !== CLIENT_ORIGIN) {
+    return res.status(403).json({
+      success: false,
+      message: 'Origin not allowed'
+    });
+  }
+
+  next();
+});
+
+app.get('/api/health', (req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+
+  res.status(connected ? 200 : 503).json({
+    success: connected,
+    service: 'Next BD API',
+    status: connected ? 'running' : 'unavailable',
+    database: connected ? 'connected' : 'disconnected'
+  });
+});
+
+app.use('/api/admin/auth', authRoutes);
+app.use('/api/admin/products', productRoutes);
+app.use('/api/admin/settings', settingsRoutes);
+app.use('/api/admin/media', mediaRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/public/orders', publicOrderRouter);
+app.use('/api/admin/orders', adminOrderRouter);
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'API endpoint not found'
+  });
+});
+
+app.use((err, req, res, next) => {
+
+  if ([
+    'ValidationError',
+    'CastError',
+    'StrictModeError'
+  ].includes(err.name)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid data'
+    });
+  }
+
+  if (err.name === 'VersionError') {
+    return res.status(409).json({
+      success: false,
+      message: 'Record changed. Refresh and try again.'
+    });
+  }
+
+  if (err.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: 'Duplicate record'
+    });
+  }
+
+  console.error('API error:', err.name);
+
+  res.status(err.status === 400 ? 400 : 500).json({
+    success: false,
+    message: err.status === 400 ? 'Invalid request' : 'Internal server error'
+  });
+});
+
+async function startServer() {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error('A secure JWT_SECRET is required');
+  }
+
+  await connectDB();
+  await Order.init();
+
+  app.listen(PORT, () => {
+    console.log('Next BD Backend running on port ' + PORT);
+  });
+}
+
+startServer().catch(() => {
+  console.error('Startup failed. Check database and environment configuration.');
+  process.exit(1);
+});
