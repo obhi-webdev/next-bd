@@ -19,11 +19,17 @@ const app = express();
 
 const PORT = Number(process.env.PORT || 5001);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const IS_VERCEL = process.env.VERCEL === '1';
 
 const ALLOWED_ORIGINS = new Set(
   [
     process.env.CLIENT_ORIGIN,
     process.env.RENDER_EXTERNAL_URL,
+    ...[
+      process.env.VERCEL_URL,
+      process.env.VERCEL_BRANCH_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ].filter(Boolean).map(host => 'https://' + host),
     IS_PRODUCTION ? '' : 'http://localhost:5174'
   ]
     .flatMap(value => (value || '').split(','))
@@ -34,7 +40,7 @@ const ALLOWED_ORIGINS = new Set(
 
 app.disable('x-powered-by');
 
-if (process.env.RENDER === 'true') {
+if (process.env.RENDER === 'true' || IS_VERCEL) {
   app.set('trust proxy', 1);
 }
 
@@ -110,6 +116,20 @@ app.use((req, res, next) => {
   next();
 });
 
+if (IS_VERCEL) {
+  app.use(async (req, res, next) => {
+    try {
+      await ensureReady();
+      next();
+    } catch {
+      res.status(503).json({
+        success: false,
+        message: 'Service temporarily unavailable'
+      });
+    }
+  });
+}
+
 app.get('/api/health', (req, res) => {
   const connected = mongoose.connection.readyState === 1;
 
@@ -175,20 +195,44 @@ app.use((err, req, res, next) => {
   });
 });
 
-async function startServer() {
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    throw new Error('A secure JWT_SECRET is required');
+
+let readyPromise;
+
+function ensureReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      if (
+        !process.env.JWT_SECRET ||
+        process.env.JWT_SECRET.length < 32
+      ) {
+        throw new Error('A secure JWT_SECRET is required');
+      }
+
+      await connectDB();
+      await Order.init();
+
+    })().catch(error => {
+      readyPromise = undefined;
+      throw error;
+    });
   }
 
-  await connectDB();
-  await Order.init();
+  return readyPromise;
+}
+
+async function startServer() {
+  await ensureReady();
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log('Next BD Backend running on port ' + PORT);
   });
 }
 
-startServer().catch(() => {
-  console.error('Startup failed. Check database and environment configuration.');
-  process.exit(1);
-});
+if (!IS_VERCEL) {
+  startServer().catch(() => {
+    console.error('Startup failed. Check database configuration.');
+    process.exit(1);
+  });
+}
+
+export default app;

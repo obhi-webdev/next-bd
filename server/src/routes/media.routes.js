@@ -9,7 +9,10 @@ const router = express.Router();
 
 router.use(requireAdmin);
 
-const MAX_SIZE = 8 * 1024 * 1024;
+const MAX_SIZE =
+  process.env.VERCEL === '1'
+    ? Math.min((8 * 1024 * 1024), 4 * 1024 * 1024)
+    : (8 * 1024 * 1024);
 
 const upload = multer({
   storage: multer.memoryStorage(),
