@@ -15,8 +15,12 @@
       "handle": "filesystem"
     },
     {
-      "src": "/(.*)",
+      "src": "/api(?:/.*)?",
       "dest": "/api/index"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/index?__nb_page=/$1"
     }
   ]
 }

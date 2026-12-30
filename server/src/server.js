@@ -18,8 +18,13 @@ import { publicOrderRouter, adminOrderRouter } from './routes/order.routes.js';
 const app = express();
 
 const PORT = Number(process.env.PORT || 5001);
-const IS_PRODUCTION = process.env.NODE_ENV === 'production';
-const IS_VERCEL = process.env.VERCEL === '1';
+const IS_VERCEL =
+  process.env.VERCEL === '1' ||
+  process.env.NEXT_BD_SERVERLESS === '1';
+
+const IS_PRODUCTION =
+  IS_VERCEL ||
+  process.env.NODE_ENV === 'production';
 
 const ALLOWED_ORIGINS = new Set(
   [
