@@ -1,48 +1,45 @@
-import { useState } from 'react';
-import { Plus, Pencil, Archive, X, Package } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Save, ExternalLink } from 'lucide-react';
 
 import api, { errorMessage } from '../lib/api.js';
 import MediaUploader from './MediaUploader.jsx';
 
-const emptyProduct = {
-  title: '',
-  slug: '',
-  description: '',
-  regularPrice: '',
-  salePrice: '',
-  stock: 0,
-  imagesText: '',
-  highlightsText: '',
-  active: false
-};
+function createDraft(product) {
+  return {
+    title: product?.title || '',
+    description: product?.description || '',
+    regularPrice: product?.regularPrice ?? '',
+    salePrice: product?.salePrice ?? '',
+    stock: product?.stock ?? 0,
+    images: product?.images || []
+  };
+}
 
-export default function Products({ products, onChanged }) {
+export default function Products({ onChanged }) {
+  const [product, setProduct] = useState(null);
   const [draft, setDraft] = useState(null);
-  const [editingId, setEditingId] = useState(null);
+  const [replaceProduct, setReplaceProduct] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [search, setSearch] = useState('');
 
-  function openEditor(product = null) {
-    setError('');
-    setSuccess('');
-    setEditingId(product?._id || null);
+  useEffect(() => {
+    let alive = true;
 
-    setDraft(product ? {
-      title: product.title,
-      slug: product.slug,
-      description: product.description || '',
-      regularPrice: product.regularPrice,
-      salePrice: product.salePrice,
-      stock: product.stock,
-      imagesText: (product.images || []).join('\n'),
-      highlightsText: (product.highlights || []).join('\n'),
-      active: product.active,
-      expectedVersion: product.__v ?? 0
-    } : { ...emptyProduct });
-  }
+    api.get('/admin/products/landing')
+      .then(({ data }) => {
+        if (!alive) return;
+
+        setProduct(data.product);
+        setDraft(createDraft(data.product));
+      })
+      .catch(err => {
+        if (alive) setError(errorMessage(err));
+      });
+
+    return () => { alive = false; };
+  }, []);
 
   function update(key, value) {
     setDraft(previous => ({
@@ -51,95 +48,41 @@ export default function Products({ products, onChanged }) {
     }));
   }
 
-  const filtered = products.filter(product =>
-    `${product.title} ${product.slug}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
-  async function saveProduct(event) {
+  async function save(event) {
     event.preventDefault();
+
     setError('');
     setSuccess('');
     setBusy(true);
 
     try {
-      const regularPrice = Number(draft.regularPrice);
-      const salePrice = Number(draft.salePrice);
-      const stock = Number(draft.stock);
-
       if (
-        regularPrice < 1 ||
-        salePrice < 1 ||
-        salePrice > regularPrice ||
-        stock < 0 ||
-        ![regularPrice, salePrice, stock].every(Number.isInteger)
+        draft.stock === '' ||
+        !draft.images.length
       ) {
-        throw new Error('Please enter valid price and stock information.');
+        throw new Error('Stock and product images are required.');
       }
 
-      const images = draft.imagesText
-        .split('\n')
-        .map(value => value.trim())
-        .filter(Boolean);
-
-      if (images.some(value => {
-        try {
-          return new URL(value).protocol !== 'https:';
-        } catch {
-          return true;
-        }
-      })) {
-        throw new Error('Please enter valid HTTPS image URLs.');
-      }
-
-      const payload = {
-        title: draft.title.trim(),
-        slug: draft.slug.trim(),
+      const { data } = await api.put('/admin/products/landing', {
+        title: draft.title,
         description: draft.description,
-        regularPrice,
-        salePrice,
-        stock,
-        images,
-        highlights: draft.highlightsText
-          .split('\n')
-          .map(value => value.trim())
-          .filter(Boolean),
-        active: draft.active,
-        ...(editingId ? {
-          expectedVersion: draft.expectedVersion
-        } : {})
-      };
+        regularPrice: Number(draft.regularPrice),
+        salePrice: Number(draft.salePrice),
+        stock: Number(draft.stock),
+        images: draft.images,
+        expectedId: product?._id || null,
+        expectedVersion: product?.__v ?? null,
+        replaceProduct
+      });
 
-      const response = editingId
-        ? await api.patch(`/admin/products/${editingId}`, payload)
-        : await api.post('/admin/products', payload);
+      setProduct(data.product);
+      setDraft(createDraft(data.product));
+      setReplaceProduct(false);
 
-      onChanged(response.data.product);
+      onChanged(data.product, data.settings);
 
-      setDraft(null);
-      setEditingId(null);
-      setSuccess('Product saved successfully.');
+      setSuccess('Landing page published successfully.');
 
-    } catch (err) {
-      setError(errorMessage(err) || err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function archiveProduct(product) {
-    if (!window.confirm(`Archive "${product.title}"?`)) return;
-
-    setBusy(true);
-    setError('');
-
-    try {
-      const { data } = await api.delete(`/admin/products/${product._id}`);
-
-      onChanged(data.product);
-
-      setSuccess('Product archived successfully.');
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -151,83 +94,74 @@ export default function Products({ products, onChanged }) {
     <>
       <div className="page-heading">
         <div>
-          <h1>Products</h1>
-          <p>Manage products, prices, images and stock.</p>
+          <h1>Landing Page Editor</h1>
+          <p>Update your product and publish instantly.</p>
         </div>
 
-        <button className="btn primary"
-          disabled={busy || uploading} onClick={() => openEditor()}>
-          <Plus size={18} /> Add Product
-        </button>
+        <a href="/" target="_blank" rel="noreferrer"
+          className="btn secondary">
+          <ExternalLink size={17} /> View Website
+        </a>
       </div>
 
       {error && <div className="alert error">{error}</div>}
-      {success && <div className="alert success">{success}</div>}
 
-      {draft && (
-        <form className="panel editor-panel"
-          onSubmit={saveProduct}>
+      {success && (
+        <div className="alert success">{success}</div>
+      )}
+
+      {!draft ? (
+        <div className="panel">
+          {error ? 'Unable to load product.' : 'Loading product...'}
+        </div>
+      ) : (
+        <form className="panel editor-panel" onSubmit={save}>
 
           <div className="section-heading">
-            <h2>{editingId ? 'Edit Product' : 'New Product'}</h2>
+            <h2>Product Information</h2>
 
-            <button type="button"
-              className="icon-btn"
-              aria-label="Close editor"
-              disabled={busy || uploading}
-              onClick={() => setDraft(null)}>
-              <X size={22} />
-            </button>
+            <span className={`status ${product?.active ? 'published' : 'draft'}`}>
+              {product?.active ? 'Live' : 'Draft'}
+            </span>
           </div>
 
           <div className="form-grid">
 
-            <label className="field">
+            <label className="field span-full">
               Product Name
-              <input required value={draft.title}
+              <input required maxLength={200}
+                value={draft.title}
                 onChange={e => update('title', e.target.value)}
                 placeholder="Enter product name" />
             </label>
 
-            <label className="field">
-              Product Slug
-              <input required value={draft.slug}
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                onChange={e => update('slug', e.target.value)}
-                placeholder="premium-product" />
-            </label>
-
             <label className="field span-full">
-              Description
-              <textarea rows={4} value={draft.description}
-                onChange={e => update('description', e.target.value)} />
+              Product Description
+              <textarea rows={6} maxLength={5000}
+                value={draft.description}
+                onChange={e => update('description', e.target.value)}
+                placeholder="Describe your product..." />
             </label>
 
             <label className="field">
               Regular Price (৳)
-              <input required type="number" min="1"
+              <input type="number" min="1" required
                 value={draft.regularPrice}
                 onChange={e => update('regularPrice', e.target.value)} />
             </label>
 
             <label className="field">
-              Sale Price (৳)
-              <input required type="number" min="1"
+              Selling Price (৳)
+              <input type="number" min="1" required
                 value={draft.salePrice}
                 onChange={e => update('salePrice', e.target.value)} />
             </label>
 
             <label className="field">
               Available Stock
-              <input required type="number" min="0"
+              <input type="number" min="0" required
                 value={draft.stock}
                 onChange={e => update('stock', e.target.value)} />
-            </label>
-
-            <label className="check-row">
-              <input type="checkbox" checked={draft.active}
-                onChange={e => update('active', e.target.checked)} />
-              Publish Product
             </label>
 
             <div className="field span-full">
@@ -236,120 +170,40 @@ export default function Products({ products, onChanged }) {
               <MediaUploader
                 multiple
                 category="products"
-                images={draft.imagesText.split('\n').filter(Boolean)}
-                onChange={images => update('imagesText', images.join('\n'))}
+                images={draft.images}
+                onChange={images => update('images', images)}
                 onBusyChange={setUploading}
                 disabled={busy || uploading}
               />
             </div>
 
-            <label className="field span-full">
-              Product Highlights — one per line
-              <textarea rows={4} value={draft.highlightsText}
-                onChange={e => update('highlightsText', e.target.value)}
-                placeholder="Cash on Delivery" />
-            </label>
+            {product?.active && (
+              <label className="check-row span-full">
+                <input
+                  type="checkbox"
+                  checked={replaceProduct}
+                  onChange={e => {
+                    setReplaceProduct(e.target.checked);
+
+                    if (e.target.checked) update('stock', '');
+                  }}
+                />
+                Replace with a completely different product
+              </label>
+            )}
 
           </div>
 
           <div className="form-actions">
-            <button type="button" className="btn secondary"
-              disabled={busy || uploading}
-              onClick={() => setDraft(null)}>
-              Cancel
-            </button>
-
-            <button className="btn primary" disabled={busy || uploading}>
-              {busy ? 'Saving...' : 'Save Product'}
+            <button type="submit" className="btn primary"
+              disabled={busy || uploading}>
+              <Save size={18} />
+              {busy ? 'Publishing...' : 'Save & Publish'}
             </button>
           </div>
+
         </form>
       )}
-
-      <section className="panel">
-        <div className="section-heading">
-          <h2>All Products ({products.length})</h2>
-          <input className="search-input"
-            placeholder="Search products..."
-            value={search}
-            onChange={e => setSearch(e.target.value)} />
-        </div>
-
-        <div className="table-scroll">
-          <table className="data-table">
-
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filtered.map(product => (
-                <tr key={product._id}>
-                  <td>
-                    <div className="product-cell">
-                      {product.images?.[0] ? (
-                        <img src={product.images[0]} alt="" />
-                      ) : (
-                        <div className="product-placeholder">
-                          <Package size={20} />
-                        </div>
-                      )}
-
-                      <div>
-                        <strong>{product.title}</strong>
-                        <small>{product.slug}</small>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td>৳{product.salePrice.toLocaleString()}</td>
-
-                  <td>{product.stock}</td>
-
-                  <td>
-                    <span className={`status ${product.active ? 'published' : 'draft'}`}>
-                      {product.active ? 'Published' : 'Draft'}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="table-actions">
-                      <button className="icon-btn"
-                        aria-label="Edit product"
-                        disabled={busy || uploading}
-                        onClick={() => openEditor(product)}>
-                        <Pencil size={17} />
-                      </button>
-
-                      <button className="icon-btn danger"
-                        aria-label="Archive product"
-                        disabled={busy || uploading || !product.active}
-                        onClick={() => archiveProduct(product)}>
-                        <Archive size={17} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-
-          </table>
-
-          {!filtered.length && (
-            <div className="empty-state">
-              <Package size={34} />
-              <h3>No products found</h3>
-              <p>Add a product to get started.</p>
-            </div>
-          )}
-        </div>
-      </section>
     </>
   );
 }

@@ -81,15 +81,32 @@ function Login({ onLogin }) {
   );
 }
 
+
 function Overview({ products, settings }) {
-  const active = products.filter(p => p.active).length;
-  const stock = products.reduce((sum, p) => sum + p.stock, 0);
+  const product =
+    products.find(p =>
+      p._id === settings.featuredProductId
+    ) ||
+    products.find(p => p.active) ||
+    products[0];
 
   const cards = [
-    { title: 'Total Products', value: products.length },
-    { title: 'Published Products', value: active },
-    { title: 'Available Stock', value: stock },
-    { title: 'Store Name', value: settings.branding?.name || 'Next BD' }
+    {
+      title: 'Landing Page',
+      value: product?.active ? 'Live' : 'Draft'
+    },
+    {
+      title: 'Current Product',
+      value: product?.title || 'Not configured'
+    },
+    {
+      title: 'Selling Price',
+      value: product ? '৳' + product.salePrice : '—'
+    },
+    {
+      title: 'Available Stock',
+      value: product?.stock ?? 0
+    }
   ];
 
   return (
@@ -97,11 +114,10 @@ function Overview({ products, settings }) {
       <div className="page-heading">
         <div>
           <h1>Overview</h1>
-          <p>Manage your Next BD storefront.</p>
+          <p>Manage your Next BD landing page.</p>
         </div>
-
         <Link to="/admin/products" className="btn primary">
-          Manage Products
+          Edit Landing Page
         </Link>
       </div>
 
@@ -115,24 +131,24 @@ function Overview({ products, settings }) {
       </div>
 
       <section className="panel">
-        <h2>Store Management</h2>
-
+        <h2>Quick Access</h2>
         <div className="quick-grid">
+
           <Link className="quick-link" to="/admin/products">
             <Package size={24} />
-            <div>
-              <strong>Products</strong>
-              <p>Manage prices, images and inventory.</p>
-            </div>
+            <div><strong>Landing Page</strong></div>
+          </Link>
+
+          <Link className="quick-link" to="/admin/orders">
+            <ShoppingBag size={24} />
+            <div><strong>Manage Orders</strong></div>
           </Link>
 
           <Link className="quick-link" to="/admin/settings">
             <SettingsIcon size={24} />
-            <div>
-              <strong>Website Settings</strong>
-              <p>Customize your landing page and branding.</p>
-            </div>
+            <div><strong>Meta Pixel</strong></div>
           </Link>
+
         </div>
       </section>
     </>
@@ -166,17 +182,22 @@ function Workspace({ admin, onLogout }) {
 
   const nav = [
     { to: '/admin', name: 'Overview', icon: LayoutDashboard },
-    { to: '/admin/products', name: 'Products', icon: Package },
+    { to: '/admin/products', name: 'Landing Page', icon: Package },
     { to: '/admin/orders', name: 'Orders', icon: ShoppingBag },
-    { to: '/admin/settings', name: 'Website Settings', icon: SettingsIcon }
+    { to: '/admin/settings', name: 'Meta Pixel', icon: SettingsIcon }
   ];
 
-  function updateProducts(product) {
+
+  function updateProducts(product, settings) {
     setData(previous => ({
       ...previous,
-      products: previous.products.some(p => p._id === product._id)
-        ? previous.products.map(p => p._id === product._id ? product : p)
-        : [product, ...previous.products]
+      settings,
+      products: [
+        product,
+        ...previous.products
+          .filter(p => p._id !== product._id)
+          .map(p => ({ ...p, active: false }))
+      ]
     }));
   }
 

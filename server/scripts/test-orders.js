@@ -596,6 +596,162 @@ try {
     'Delivered COD payment verification successful'
   );
 
+
+  // SINGLE_LANDING_PAGE_TESTS
+
+  const landingUnauthorized = await request(
+    '/api/admin/products/landing'
+  );
+
+  check(
+    landingUnauthorized.status === 401,
+    'Landing editor requires authentication'
+  );
+
+  const currentLanding = await request(
+    '/api/admin/products/landing',
+    { cookie: login.cookie }
+  );
+
+  check(
+    currentLanding.status === 200,
+    'Current landing product loaded'
+  );
+
+  const previousLanding = currentLanding.data.product;
+
+  const landingPayload = {
+    title: 'Next BD Test Product',
+    description: 'Single landing page integration test',
+    regularPrice: 1500,
+    salePrice: 1200,
+    stock: 25,
+    images: ['https://example.com/test-product.jpg'],
+    expectedId: previousLanding?._id || null,
+    expectedVersion: previousLanding?.__v ?? null,
+    replaceProduct: false
+  };
+
+  const publishedLanding = await request(
+    '/api/admin/products/landing',
+    {
+      method: 'PUT',
+      cookie: login.cookie,
+      body: landingPayload
+    }
+  );
+
+  check(
+    publishedLanding.status === 200,
+    'Single product published successfully'
+  );
+
+  const firstLanding = publishedLanding.data.product;
+
+  check(
+    firstLanding.active === true,
+    'Landing product automatically activated'
+  );
+
+  const publicLanding = await request('/api/public/landing');
+
+  check(
+    publicLanding.data.product?._id === firstLanding._id,
+    'Published product appears on public landing page'
+  );
+
+  check(
+    publicLanding.data.settings?.seo?.title ===
+      'Next BD Test Product | Next BD',
+    'Dynamic product SEO updated'
+  );
+
+  const staleLanding = await request(
+    '/api/admin/products/landing',
+    {
+      method: 'PUT',
+      cookie: login.cookie,
+      body: {
+        ...landingPayload,
+        expectedId: firstLanding._id,
+        expectedVersion: firstLanding.__v - 1
+      }
+    }
+  );
+
+  check(
+    staleLanding.status === 409,
+    'Stale landing product update blocked'
+  );
+
+  const invalidLanding = await request(
+    '/api/admin/products/landing',
+    {
+      method: 'PUT',
+      cookie: login.cookie,
+      body: {
+        ...landingPayload,
+        expectedId: firstLanding._id,
+        expectedVersion: firstLanding.__v,
+        salePrice: 5000
+      }
+    }
+  );
+
+  check(
+    invalidLanding.status === 400,
+    'Invalid landing price rejected'
+  );
+
+  const replacementLanding = await request(
+    '/api/admin/products/landing',
+    {
+      method: 'PUT',
+      cookie: login.cookie,
+      body: {
+        ...landingPayload,
+        title: 'Replacement Test Product',
+        stock: 8,
+        expectedId: firstLanding._id,
+        expectedVersion: firstLanding.__v,
+        replaceProduct: true
+      }
+    }
+  );
+
+  check(
+    replacementLanding.status === 200 &&
+    replacementLanding.data.product?._id !== firstLanding._id,
+    'Replacement product receives separate identity'
+  );
+
+  const productRecords = await request(
+    '/api/admin/products',
+    { cookie: login.cookie }
+  );
+
+  check(
+    productRecords.data.products.filter(p => p.active).length === 1,
+    'Only one landing product remains active'
+  );
+
+  check(
+    productRecords.data.products.some(p =>
+      p._id === firstLanding._id &&
+      !p.active &&
+      p.stock === 25
+    ),
+    'Previous product archived without deleting inventory'
+  );
+
+  const finalLanding = await request('/api/public/landing');
+
+  check(
+    finalLanding.data.product?._id ===
+      replacementLanding.data.product._id,
+    'Replacement product displayed on landing page'
+  );
+
   console.log(`=== ALL ${passed} CHECKS PASSED ===`);
 
 } catch (error) {
