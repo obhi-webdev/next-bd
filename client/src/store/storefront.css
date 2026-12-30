@@ -924,3 +924,393 @@
     flex: 1;
   }
 }
+
+/* NEXT BD — Premium conversion-focused product layout */
+
+.nb-header-inner {
+  min-height: 72px;
+}
+
+.nb-hero {
+  padding: 44px 0 48px;
+  background: #f5f7f5;
+}
+
+.nb-hero-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 4vw, 56px);
+}
+
+.nb-hero-image {
+  padding: 18px;
+  border: 1px solid #e3e9e4;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 12px 40px #173d2910;
+}
+
+.nb-hero-image > img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 510px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.nb-image-placeholder {
+  aspect-ratio: 1 / 1;
+}
+
+.nb-product-content {
+  padding: 8px 0 0;
+}
+
+.nb-product-content h1 {
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.23;
+  letter-spacing: -0.65px;
+  font-weight: 700;
+  margin: 0 0 20px;
+}
+
+.nb-eyebrow {
+  border-radius: 6px;
+  margin-bottom: 12px;
+  padding: 5px 12px;
+}
+
+.nb-price-row {
+  gap: 12px;
+  padding-top: 4px;
+  margin-bottom: 12px;
+}
+
+.nb-price-row > strong {
+  font-size: clamp(32px, 3.3vw, 43px);
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+.nb-price-row del {
+  font-size: 18px;
+}
+
+.nb-discount {
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+
+.nb-stock {
+  font-weight: 500;
+}
+
+.nb-hero-summary {
+  padding: 16px 0 0;
+  margin-top: 12px;
+  border-top: 1px solid #e1e7e2;
+}
+
+.nb-hero-summary p {
+  color: #59645c;
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.nb-hero-summary a {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--nb-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nb-highlights {
+  margin: 18px 0;
+}
+
+.nb-purchase-row {
+  margin-top: 22px;
+}
+
+.nb-hero .nb-button {
+  border-radius: 9px;
+  min-height: 53px;
+}
+
+.nb-hero .nb-primary {
+  font-size: 18px;
+  box-shadow: 0 6px 18px #154b3920;
+}
+
+.nb-payment-note {
+  margin-top: 13px;
+  color: #68766c;
+}
+
+.nb-details-section {
+  padding: 48px 0;
+  background: #fff;
+  scroll-margin-top: 90px;
+}
+
+.nb-detail-panel {
+  overflow: hidden;
+  border: 1px solid #e1e7e2;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.nb-detail-heading {
+  padding: 23px 30px;
+  background: #f5f7f5;
+  border-bottom: 1px solid #e1e7e2;
+}
+
+.nb-detail-heading h2 {
+  margin: 0;
+  font-size: 25px;
+  color: #192b22;
+}
+
+.nb-detail-copy {
+  padding: 28px 30px;
+  max-width: 100%;
+  color: #4c5a51;
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nb-detail-copy p + p {
+  margin-top: 20px;
+}
+
+.nb-gallery-main > img {
+  height: min(460px, 70vw);
+}
+
+.nb-mobile-order-bar {
+  display: none;
+}
+
+@media (max-width: 850px) {
+
+  .nb-header-inner {
+    min-height: 64px;
+  }
+
+  .nb-hero {
+    padding: 18px 0 30px;
+  }
+
+  .nb-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .nb-hero-image {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .nb-hero-image > img {
+    max-height: 390px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .nb-product-content {
+    padding: 0;
+  }
+
+  .nb-product-content h1 {
+    font-size: clamp(25px, 5.5vw, 32px);
+    letter-spacing: -0.3px;
+    margin-bottom: 14px;
+  }
+
+  .nb-details-section {
+    padding: 28px 0;
+  }
+
+  .nb-detail-heading {
+    padding: 17px 18px;
+  }
+
+  .nb-detail-heading h2 {
+    font-size: 21px;
+  }
+
+  .nb-detail-copy {
+    padding: 18px;
+    font-size: 15px;
+  }
+
+  .nb-mobile-order-bar {
+    position: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    background: #fff;
+    border-top: 1px solid #dfe7e1;
+    padding: 12px 18px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 30px #153c2915;
+  }
+
+  .nb-mobile-order-bar > div {
+    flex-shrink: 0;
+  }
+
+  .nb-mobile-order-bar small {
+    display: block;
+    color: #69776e;
+    font-size: 12px;
+  }
+
+  .nb-mobile-order-bar strong {
+    display: block;
+    color: var(--nb-primary);
+    font-size: 23px;
+  }
+
+  .nb-mobile-order-bar .nb-button {
+    width: auto;
+    flex: 1;
+  }
+
+  .nb-store:has(.nb-mobile-order-bar) {
+    padding-bottom: 95px;
+  }
+}
+
+/* NEXT BD — Structured product information */
+
+.nb-description-block + .nb-description-block {
+  margin-top: 28px;
+}
+
+.nb-description-block h3 {
+  margin: 0 0 16px;
+  font-size: 21px;
+  font-weight: 700;
+  color: #182c21;
+}
+
+.nb-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.nb-spec-grid .nb-spec-row {
+  background: #f5f8f6;
+  border: 1px solid #e4ebe6;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.nb-spec-grid dt {
+  font-size: 13px;
+  margin-bottom: 5px;
+  color: #6c7970;
+}
+
+.nb-spec-grid dd {
+  color: #163a2b;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.nb-spec-table {
+  margin: 0;
+  border: 1px solid #e3e9e5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.nb-spec-table .nb-spec-row {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  border-bottom: 1px solid #e4ebe6;
+  align-items: stretch;
+}
+
+.nb-spec-table .nb-spec-row:last-child {
+  border-bottom: 0;
+}
+
+.nb-spec-table dt {
+  margin: 0;
+  padding: 14px 18px;
+  background: #f4f7f5;
+  font-weight: 600;
+  font-size: 14px;
+  color: #405349;
+}
+
+.nb-spec-table dd {
+  margin: 0;
+  padding: 14px 20px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #263b2e;
+}
+
+.nb-description-paragraph {
+  white-space: pre-line;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.nb-expand-details {
+  display: block;
+  width: fit-content;
+  margin: 25px auto 0;
+  padding: 12px 24px;
+  color: var(--nb-primary);
+  border: 1px solid var(--nb-primary);
+  background: white;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nb-expand-details:hover {
+  background: #f0f6f2;
+}
+
+@media (max-width: 650px) {
+  .nb-spec-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .nb-spec-grid .nb-spec-row {
+    padding: 12px;
+  }
+
+  .nb-spec-table .nb-spec-row {
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+
+  .nb-spec-table dt,
+  .nb-spec-table dd {
+    padding: 11px 9px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .nb-description-block h3 {
+    font-size: 18px;
+  }
+}

@@ -86,6 +86,169 @@ function Header({ settings, cartQty, onCart }) {
   );
 }
 
+
+
+function formatDescription(description) {
+  const blocks = description.trim().split(/\n\s*\n/);
+
+  function validLabel(value) {
+    return value.length > 0 &&
+      value.length <= 60 &&
+      /^[\p{L}\p{N}]/u.test(value) &&
+      !/[,;.!?]/.test(value);
+  }
+
+  function inlineRow(line) {
+    const match = line.match(
+      /^(.{1,60}?)(?:\s+[-–—]\s+|:\s+)(.+)$/
+    );
+
+    if (!match || !validLabel(match[1].trim())) {
+      return null;
+    }
+
+    return {
+      label: match[1].trim(),
+      value: match[2].trim()
+    };
+  }
+
+  return blocks.map(block => {
+    const lines = block
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const inline = lines.map(inlineRow);
+
+    if (lines.length >= 2 && inline.every(Boolean)) {
+      return { type: 'overview', rows: inline };
+    }
+
+    const afterHeading = lines.slice(1).map(inlineRow);
+
+    if (
+      lines.length >= 3 &&
+      validLabel(lines[0]) &&
+      afterHeading.every(Boolean)
+    ) {
+      return {
+        type: 'overview',
+        heading: lines[0],
+        rows: afterHeading
+      };
+    }
+
+    if (lines.length >= 6 && lines.length % 2 === 0) {
+      const rows = [];
+
+      for (let i = 0; i < lines.length; i += 2) {
+        if (!validLabel(lines[i])) {
+          return { type: 'text', text: block };
+        }
+
+        rows.push({
+          label: lines[i],
+          value: lines[i + 1]
+        });
+      }
+
+      return { type: 'specifications', rows };
+    }
+
+    return { type: 'text', text: block };
+  });
+}
+
+function ProductDetails({ product }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const description = product.description?.trim();
+
+  if (!description) return null;
+
+  const blocks = formatDescription(description);
+
+  const canExpand = blocks.some(block =>
+    block.rows
+      ? block.rows.length > 8
+      : block.text.length > 900
+  );
+
+  return (
+    <section id="details"
+      className="nb-section nb-details-section">
+
+      <div className="nb-container">
+        <div className="nb-detail-panel">
+
+          <div className="nb-detail-heading">
+            <h2>প্রোডাক্টের বিস্তারিত তথ্য</h2>
+          </div>
+
+          <div className="nb-detail-copy">
+
+            {blocks.map((block, index) => (
+              <div className="nb-description-block" key={index}>
+
+                {block.rows ? (
+                  <>
+                    <h3>
+                      {block.heading ||
+                        (block.type === 'overview'
+                          ? 'Quick Overview'
+                          : 'Specifications')}
+                    </h3>
+
+                    <dl className={
+                      block.type === 'overview'
+                        ? 'nb-spec-grid'
+                        : 'nb-spec-table'
+                    }>
+
+                      {(expanded
+                        ? block.rows
+                        : block.rows.slice(0, 8)
+                      ).map((row, i) => (
+                        <div className="nb-spec-row" key={i}>
+                          <dt>{row.label}</dt>
+                          <dd>{row.value}</dd>
+                        </div>
+                      ))}
+
+                    </dl>
+                  </>
+                ) : (
+                  <p className="nb-description-paragraph">
+                    {expanded || block.text.length <= 900
+                      ? block.text
+                      : block.text.slice(0, 900) + '…'}
+                  </p>
+                )}
+
+              </div>
+            ))}
+
+            {canExpand && (
+              <button
+                type="button"
+                className="nb-expand-details"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(value => !value)}>
+                {expanded
+                  ? 'সংক্ষিপ্ত বিবরণ দেখুন ↑'
+                  : 'সম্পূর্ণ বিবরণ দেখুন ↓'}
+              </button>
+            )}
+
+          </div>
+
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ProductHero({ product, settings, onAdd, onOrder }) {
   const [quantity, setQuantity] = useState(1);
 
@@ -117,11 +280,7 @@ function ProductHero({ product, settings, onAdd, onOrder }) {
 
           <h1>{settings.hero?.headline || product.title}</h1>
 
-          {(settings.hero?.subheading || product.description) && (
-            <p className="nb-product-description">
-              {settings.hero?.subheading || product.description}
-            </p>
-          )}
+
 
           <div className="nb-price-row">
             <strong>{money(product.salePrice)}</strong>
@@ -152,6 +311,20 @@ function ProductHero({ product, settings, onAdd, onOrder }) {
                   <span>{item}</span>
                 </div>
               ))}
+            </div>
+          )}
+
+
+          {product.description?.trim() && (
+            <div className="nb-hero-summary">
+              <p>
+                {product.description
+                  .trim()
+                  .replace(/\s+/g, ' ')
+                  .slice(0, 180)}
+                {product.description.trim().length > 180 ? '…' : ''}
+              </p>
+              <a href="#details">বিস্তারিত দেখুন ↓</a>
             </div>
           )}
 
@@ -196,6 +369,22 @@ function ProductHero({ product, settings, onAdd, onOrder }) {
           )}
 
         </div>
+      </div>
+
+      <div className="nb-mobile-order-bar">
+        <div>
+          <small>মোট মূল্য</small>
+          <strong>
+            ৳{Number(product.salePrice * qty).toLocaleString('en-US')}
+          </strong>
+        </div>
+
+        <button
+          className="nb-button nb-primary"
+          disabled={!available}
+          onClick={() => onOrder(qty)}>
+          {available ? 'এখনই অর্ডার করুন' : 'স্টক শেষ'}
+        </button>
       </div>
     </section>
   );
@@ -659,6 +848,9 @@ export default function Storefront() {
                   setCartOpen(true);
                 }}
                 onOrder={openCheckout} />
+
+
+              <ProductDetails product={product} />
 
               <Gallery key={product._id}
                 product={product}
