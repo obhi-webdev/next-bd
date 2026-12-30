@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { mountProductionStorefront } from './services/productionStorefront.js';
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -17,14 +18,78 @@ import { publicOrderRouter, adminOrderRouter } from './routes/order.routes.js';
 const app = express();
 
 const PORT = Number(process.env.PORT || 5001);
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5174';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+const ALLOWED_ORIGINS = new Set(
+  [
+    process.env.CLIENT_ORIGIN,
+    process.env.RENDER_EXTERNAL_URL,
+    IS_PRODUCTION ? '' : 'http://localhost:5174'
+  ]
+    .flatMap(value => (value || '').split(','))
+    .map(value => value.trim())
+    .filter(Boolean)
+    .map(value => new URL(value).origin)
+);
 
 app.disable('x-powered-by');
 
-app.use(helmet());
+if (process.env.RENDER === 'true') {
+  app.set('trust proxy', 1);
+}
+
+app.use(helmet(IS_PRODUCTION ? {
+
+  contentSecurityPolicy: {
+    directives: {
+
+      defaultSrc: ["'self'"],
+
+      scriptSrc: [
+        "'self'",
+        'https://connect.facebook.net',
+        'https://www.googletagmanager.com'
+      ],
+
+      styleSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        'https://fonts.googleapis.com'
+      ],
+
+      fontSrc: [
+        "'self'",
+        'https://fonts.gstatic.com',
+        'data:'
+      ],
+
+      imgSrc: [
+        "'self'",
+        'data:',
+        'https:'
+      ],
+
+      connectSrc: [
+        "'self'",
+        'https://*.facebook.com',
+        'https://connect.facebook.net',
+        'https://*.google-analytics.com',
+        'https://*.analytics.google.com',
+        'https://www.googletagmanager.com'
+      ],
+
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'self'"]
+    }
+  }
+
+} : {}));
 
 app.use(cors({
-  origin: CLIENT_ORIGIN,
+  origin(origin, callback) {
+    callback(null, !origin || ALLOWED_ORIGINS.has(origin));
+  },
   credentials: true
 }));
 
@@ -35,7 +100,7 @@ app.use((req, res, next) => {
   const unsafeMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
   const origin = req.get('origin');
 
-  if (unsafeMethod && origin && origin !== CLIENT_ORIGIN) {
+  if (unsafeMethod && origin && !ALLOWED_ORIGINS.has(origin)) {
     return res.status(403).json({
       success: false,
       message: 'Origin not allowed'
@@ -63,6 +128,10 @@ app.use('/api/admin/media', mediaRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/public/orders', publicOrderRouter);
 app.use('/api/admin/orders', adminOrderRouter);
+
+if (IS_PRODUCTION) {
+  mountProductionStorefront(app);
+}
 
 app.use((req, res) => {
   res.status(404).json({
@@ -114,7 +183,7 @@ async function startServer() {
   await connectDB();
   await Order.init();
 
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log('Next BD Backend running on port ' + PORT);
   });
 }
