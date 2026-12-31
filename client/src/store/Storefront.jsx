@@ -42,18 +42,11 @@ function readCart() {
   }
 }
 
-function Brand({ branding }) {
+
+function Brand() {
   return (
-    <Link to="/" className="nb-brand">
-      {branding?.logoUrl ? (
-        <img src={branding.logoUrl}
-          alt={branding.name || 'Next BD'} />
-      ) : (
-        <>
-          <span className="nb-brand-mark">N</span>
-          <strong>{branding?.name || 'Next BD'}</strong>
-        </>
-      )}
+    <Link to="/" className="nb-brand" aria-label="Next BD">
+      <img src="/branding/logo.svg" alt="Next BD" />
     </Link>
   );
 }

@@ -693,3 +693,16 @@ input[type="checkbox"] { accent-color: #154b39; }
 .media-success {
   color: #237d48;
 }
+
+/* Next BD logo */
+
+.nb-admin-logo {
+  background: #000000;
+  object-fit: contain;
+  padding: 2px;
+}
+
+.login-card .nb-admin-logo {
+  width: 66px;
+  height: 66px;
+}

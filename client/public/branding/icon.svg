@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 256 256" role="img" aria-label="Next BD">
+
+
+  <defs>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#91ff00"/>
+      <stop offset="100%" stop-color="#2cb900"/>
+    </linearGradient>
+  </defs>
+
+
+  <rect width="256" height="256"
+    rx="30" fill="#000000"/>
+
+  <g transform="translate(18 43)">
+
+  <path
+    fill="#ffffff"
+    d="M28 112 L43 42
+       Q48 20 64 20
+       Q77 20 90 34
+       L137 77 L106 86
+       L72 55 L61 96 Z"/>
+
+  <path
+    fill="url(#green)"
+    d="M146 26 L177 26
+       L162 72 L132 83 Z
+       M100 108 L158 91
+       L147 133
+       Q141 153 125 147
+       Q117 144 107 134 Z"/>
+
+  <path
+    fill="url(#green)"
+    d="M7 158
+       C12 129 26 111 63 100
+       C99 90 154 78 184 51
+       C204 31 191 19 158 19
+       C143 19 129 21 118 25
+       C151 9 201 9 209 28
+       C224 62 166 93 100 111
+       C56 123 22 133 7 158 Z"/>
+
+  </g>
+
+</svg>

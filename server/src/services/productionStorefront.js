@@ -31,7 +31,7 @@ function renderHTML(template, settings, privatePage) {
 
   const description = settings?.seo?.description || '';
   const image = settings?.seo?.ogImage || '';
-  const favicon = settings?.branding?.faviconUrl || '';
+  const favicon = '/branding/icon.svg';
 
   const tags = [
     `<title>${escapeHtml(title)}</title>`

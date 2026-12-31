@@ -47,7 +47,7 @@ function Login({ onLogin }) {
   return (
     <main className="login-page">
       <form className="login-card" onSubmit={handleLogin}>
-        <div className="brand-mark">N</div>
+        <img className="brand-mark nb-admin-logo" src="/branding/icon.svg" alt="Next BD" />
 
         <h1>Welcome to Next BD</h1>
         <p className="muted">Sign in to manage your store.</p>
@@ -211,7 +211,7 @@ function Workspace({ admin, onLogout }) {
 
       <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-mark">N</div>
+          <img className="brand-mark nb-admin-logo" src="/branding/icon.svg" alt="Next BD" />
           <div>
             <strong>Next BD</strong>
             <small>Store Administration</small>
