@@ -4,9 +4,18 @@ import {
 } from 'react-router-dom';
 
 import {
-  ShoppingBag, Plus, Minus, X, Check,
-  Package, Truck, Shield, Heart, CreditCard,
-  ZoomIn, ArrowRight, Phone, MessageCircle
+  ShoppingBag,
+  Plus,
+  Minus,
+  X,
+  Check,
+  Package,
+  Truck,
+  Shield,
+  Heart,
+  CreditCard,
+  ZoomIn,
+  ArrowRight
 } from 'lucide-react';
 
 import api, { errorMessage } from '../lib/api.js';
@@ -529,70 +538,148 @@ function Trust({ trust }) {
   );
 }
 
-function Footer({ settings }) {
-  const footer = settings.footer || {};
+function Footer({ settings, product }) {
+  const contact = settings.footer || {};
+  const delivery = settings.delivery || {};
+  const payment = settings.payment || {};
+
+  const methods = [
+    payment.codEnabled && 'Cash on Delivery',
+    payment.bkashEnabled && 'bKash',
+    payment.nagadEnabled && 'Nagad'
+  ].filter(Boolean);
+
+  const whatsapp = String(contact.whatsapp || '')
+    .replace(/\D/g, '');
+
+  const whatsappNumber = whatsapp.startsWith('01')
+    ? '88' + whatsapp
+    : whatsapp;
+
+  const hasContact = Boolean(
+    contact.phone ||
+    contact.email ||
+    whatsappNumber ||
+    contact.facebookUrl
+  );
 
   return (
-    <footer className="nb-footer">
+    <footer className="nb-footer nb-footer-v2">
       <div className="nb-container">
 
-        <div className="nb-footer-grid">
+        <div className="nb-footer-main">
 
-          <div>
+          <div className="nb-footer-brand">
             <Brand branding={settings.branding} />
 
-            {footer.description && <p>{footer.description}</p>}
+            <p>
+              {contact.description ||
+                'অনলাইনে অর্ডার ও সারাদেশে ডেলিভারি।'}
+            </p>
+
+            {hasContact && (
+              <div className="nb-footer-contact">
+
+                {contact.phone && (
+                  <a href={'tel:' + contact.phone.replace(/[^\d+]/g, '')}>
+                    {contact.phone}
+                  </a>
+                )}
+
+                {whatsappNumber && (
+                  <a href={'https://wa.me/' + whatsappNumber}
+                    target="_blank" rel="noreferrer">
+                    WhatsApp ↗
+                  </a>
+                )}
+
+                {contact.email && (
+                  <a href={'mailto:' + contact.email}>
+                    {contact.email}
+                  </a>
+                )}
+
+                {contact.facebookUrl && (
+                  <a href={contact.facebookUrl}
+                    target="_blank" rel="noreferrer">
+                    Facebook ↗
+                  </a>
+                )}
+
+              </div>
+            )}
           </div>
 
-          <div>
+          <div className="nb-footer-links">
             <h3>Quick Links</h3>
-            <a href="/#product">Product</a>
 
-            {settings.gallery?.enabled && (
-              <a href="/#gallery">Gallery</a>
+            <a href="/#product">প্রোডাক্ট</a>
+
+            {product?.description?.trim() && (
+              <a href="/#details">প্রোডাক্টের বিস্তারিত</a>
             )}
 
-            {settings.features?.enabled && (
-              <a href="/#features">Features</a>
-            )}
+            {settings.gallery?.enabled &&
+              Boolean(product?.images?.length) && (
+                <a href="/#gallery">গ্যালারি</a>
+              )}
+
+            {settings.features?.enabled &&
+              Boolean(settings.features?.items?.length) && (
+                <a href="/#features">বৈশিষ্ট্য</a>
+              )}
           </div>
 
-          <div>
-            <h3>Contact</h3>
+          <div className="nb-footer-info">
 
-            {footer.phone && (
-              <a href={`tel:${footer.phone}`}>
-                <Phone size={16} /> {footer.phone}
-              </a>
-            )}
+            <div className="nb-footer-info-card">
+              <h3>Delivery Information</h3>
 
-            {footer.whatsapp && (
-              <a href={`https://wa.me/${footer.whatsapp.replace(/\D/g, '').replace(/^0/, '880')}`}
-                target="_blank" rel="noreferrer">
-                <MessageCircle size={16} /> WhatsApp
-              </a>
-            )}
+              {Number.isFinite(delivery.insideDhaka) && (
+                <div className="nb-footer-info-row">
+                  <span>ঢাকার ভিতরে</span>
+                  <strong>৳{delivery.insideDhaka}</strong>
+                </div>
+              )}
 
-            {footer.email && (
-              <a href={`mailto:${footer.email}`}>
-                {footer.email}
-              </a>
-            )}
+              {Number.isFinite(delivery.outsideDhaka) && (
+                <div className="nb-footer-info-row">
+                  <span>ঢাকার বাইরে</span>
+                  <strong>৳{delivery.outsideDhaka}</strong>
+                </div>
+              )}
+            </div>
 
-            {footer.facebookUrl && (
-              <a href={footer.facebookUrl}
-                target="_blank" rel="noreferrer">
-                Facebook
-              </a>
+            {methods.length > 0 && (
+              <div className="nb-footer-info-card">
+                <h3>Payment Methods</h3>
+
+                <div className="nb-footer-payment">
+                  {methods.map(method => (
+                    <span key={method}>{method}</span>
+                  ))}
+                </div>
+              </div>
             )}
 
           </div>
 
         </div>
 
-        <div className="nb-copyright">
-          © {new Date().getFullYear()} {settings.branding?.name || 'Next BD'}.
-          All rights reserved.
+        <div className="nb-footer-bottom">
+          <span>
+            © {new Date().getFullYear()} Next BD.
+            All rights reserved.
+          </span>
+
+          <button type="button"
+            className="nb-back-to-top"
+            onClick={() => window.scrollTo({
+              top: 0,
+              behavior: 'smooth'
+            })}>
+            Back to top ↑
+          </button>
         </div>
 
       </div>
@@ -883,7 +970,7 @@ export default function Storefront() {
 
       </Routes>
 
-      <Footer settings={settings} />
+      <Footer settings={settings} product={product} />
 
       {trackingConfigured && tracking?.consentMode !== 'direct' && (
         <div className="nb-tracking-preferences">
